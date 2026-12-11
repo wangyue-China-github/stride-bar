@@ -1,0 +1,1171 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stride — 现代、可隔离的进度条</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23070b14'/%3E%3Crect x='4' y='14' width='24' height='4' rx='2' fill='%234c9bff'/%3E%3C/svg%3E">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #05070d;
+    --panel: rgba(255, 255, 255, 0.045);
+    --border: rgba(255, 255, 255, 0.09);
+    --border-strong: rgba(255, 255, 255, 0.16);
+    --text: #eaf1fb;
+    --muted: #97a6bd;
+    --faint: #64748b;
+    --accent: #4c9bff;
+    --accent-strong: #2f6bff;
+    --accent-soft: rgba(76, 155, 255, 0.16);
+    --cyan: #67e8f9;
+    --violet: #c084fc;
+    --amber: #fbbf24;
+    --radius: 20px;
+    --font: "Inter", "SF Pro Display", -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --mono: ui-monospace, "SFMono-Regular", "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    pointer-events: none;
+    background:
+      radial-gradient(900px 520px at 16% -8%, rgba(47, 107, 255, 0.22), transparent 65%),
+      radial-gradient(720px 420px at 88% -6%, rgba(34, 211, 238, 0.12), transparent 60%),
+      radial-gradient(900px 700px at 50% 112%, rgba(124, 58, 237, 0.09), transparent 62%);
+  }
+  body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image:
+      linear-gradient(rgba(148, 163, 184, 0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(148, 163, 184, 0.05) 1px, transparent 1px);
+    background-size: 72px 72px;
+    -webkit-mask-image: radial-gradient(ellipse 80% 55% at 50% 0%, #000 18%, transparent 76%);
+    mask-image: radial-gradient(ellipse 80% 55% at 50% 0%, #000 18%, transparent 76%);
+  }
+  ::selection { background: rgba(76, 155, 255, 0.35); color: #fff; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { color: #9ccbff; }
+  :focus-visible { outline: 2px solid #7cc4ff; outline-offset: 2px; border-radius: 6px; }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+  .skip-link {
+    position: absolute; left: 16px; top: -60px; z-index: 100;
+    background: var(--accent-strong); color: #fff; padding: 10px 16px; border-radius: 10px;
+    transition: top 160ms ease;
+  }
+  .skip-link:focus { top: 12px; color: #fff; }
+
+  .nav {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 14px clamp(20px, 4vw, 48px);
+    background: rgba(5, 7, 13, 0.62);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    backdrop-filter: blur(18px) saturate(140%);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-mark {
+    width: 24px; height: 24px; border-radius: 8px;
+    background: conic-gradient(from 210deg, #2f6bff, #67e8f9, #a855f7, #2f6bff);
+    box-shadow: 0 0 18px rgba(76, 155, 255, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+    position: relative;
+  }
+  .brand-mark::after {
+    content: "";
+    position: absolute; inset: 6px;
+    border-radius: 4px;
+    background: #070b14;
+  }
+  .brand-name { font-weight: 700; letter-spacing: -0.02em; font-size: 18px; }
+  .chip {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: #bcd7ff;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid rgba(124, 196, 255, 0.3);
+    background: rgba(76, 155, 255, 0.12);
+  }
+  .nav nav { display: flex; gap: clamp(14px, 2.4vw, 28px); }
+  .nav nav a {
+    color: var(--muted);
+    font-size: 14px;
+    transition: color 160ms ease;
+  }
+  .nav nav a:hover { color: var(--text); }
+
+  main { width: min(1160px, calc(100% - clamp(32px, 7vw, 96px))); margin: 0 auto; }
+
+  .hero {
+    display: grid;
+    grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+    align-items: center;
+    gap: clamp(32px, 5vw, 72px);
+    padding: clamp(64px, 9vw, 112px) 0 clamp(48px, 7vw, 84px);
+  }
+  .eyebrow {
+    margin: 0 0 16px;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: #8fb8ef;
+  }
+  .hero h1 {
+    margin: 0 0 20px;
+    font-size: clamp(30px, 4.6vw, 52px);
+    line-height: 1.08;
+    letter-spacing: -0.035em;
+    font-weight: 700;
+  }
+  .grad {
+    background: linear-gradient(96deg, #cfe6ff 0%, #7cc4ff 34%, #4c9bff 62%, #67e8f9 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .lede {
+    margin: 0 0 30px;
+    max-width: 600px;
+    font-size: 17.5px;
+    color: var(--muted);
+  }
+  .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-radius: 12px;
+    padding: 12px 22px;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: transform 150ms ease, box-shadow 200ms ease, background 200ms ease, border-color 200ms ease, filter 200ms ease;
+  }
+  .btn.primary {
+    background: linear-gradient(180deg, #5aa4ff, #2f6bff);
+    border-color: rgba(140, 190, 255, 0.7);
+    box-shadow: 0 10px 30px rgba(47, 107, 255, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  }
+  .btn.primary:hover {
+    filter: brightness(1.08);
+    transform: translateY(-1px);
+    box-shadow: 0 14px 36px rgba(47, 107, 255, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  }
+  .btn.ghost { background: rgba(255, 255, 255, 0.05); border-color: var(--border-strong); }
+  .btn.ghost:hover { background: rgba(76, 155, 255, 0.12); border-color: rgba(124, 196, 255, 0.55); }
+  .btn.small { padding: 8px 14px; font-size: 13px; border-radius: 10px; }
+  .btn.danger:hover { background: rgba(248, 113, 113, 0.1); border-color: rgba(248, 113, 113, 0.5); }
+  .btn:active { transform: translateY(1px); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+  .stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: clamp(24px, 4vw, 48px);
+    margin: 40px 0 0;
+    padding: 22px 0 0;
+    border-top: 1px solid var(--border);
+    list-style: none;
+  }
+  .stats strong {
+    display: block;
+    font-size: 23px;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    color: #f3f8ff;
+  }
+  .stats span { font-size: 12.5px; color: var(--faint); }
+
+  .hero-side { position: relative; }
+  .halo {
+    position: absolute;
+    inset: 8% 4% 2% 6%;
+    background: radial-gradient(closest-side, rgba(76, 155, 255, 0.32), transparent 72%);
+    filter: blur(28px);
+    z-index: 0;
+  }
+  .mock {
+    position: relative;
+    z-index: 1;
+    border-radius: 18px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    background: linear-gradient(180deg, rgba(18, 26, 42, 0.9), rgba(8, 12, 22, 0.92));
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    overflow: hidden;
+    transform: perspective(1200px) rotateX(2deg) rotateY(-5deg);
+  }
+  .mock-top {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 12px 14px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    background: rgba(255, 255, 255, 0.02);
+  }
+  .mock-top i { width: 9px; height: 9px; border-radius: 50%; background: rgba(255, 255, 255, 0.18); }
+  .mock-top i:first-child { background: #ff7a7a; }
+  .mock-top i:nth-child(2) { background: #ffd166; }
+  .mock-top i:nth-child(3) { background: #5ad1a5; }
+  .mock-url {
+    margin-left: 8px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: #7f8ea6;
+    background: rgba(255, 255, 255, 0.05);
+    padding: 3px 10px;
+    border-radius: 999px;
+    flex: 1;
+  }
+  .mock-body { padding: 22px 20px 20px; }
+  .mock-bar {
+    position: relative;
+    height: 3px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.15);
+    margin-bottom: 26px;
+  }
+  .mock-bar span {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 62%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #2f6bff, #4c9bff 48%, #7cc4ff 78%, #b7e3ff);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  }
+  .mock-bar span::after {
+    content: "";
+    position: absolute;
+    right: -4px;
+    top: 50%;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    transform: translateY(-50%);
+    background: #f2f9ff;
+    box-shadow: 0 0 16px 5px rgba(124, 196, 255, 0.55);
+  }
+  .mock-lines { display: grid; gap: 10px; margin-bottom: 22px; }
+  .mock-lines i {
+    height: 8px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, rgba(148, 163, 184, 0.22), rgba(148, 163, 184, 0.07));
+  }
+  .mock-lines i:nth-child(1) { width: 58%; }
+  .mock-lines i:nth-child(2) { width: 82%; }
+  .mock-lines i:nth-child(3) { width: 44%; }
+  .mock-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .mock-cards b {
+    height: 54px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    background: linear-gradient(180deg, rgba(76, 155, 255, 0.14), rgba(76, 155, 255, 0.03));
+  }
+  .mock-caption {
+    margin: 18px 0 0;
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: #7cc4ff;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .mock-caption::before {
+    content: "";
+    width: 6px; height: 6px; border-radius: 50%;
+    background: #67e8f9;
+    box-shadow: 0 0 10px #67e8f9;
+  }
+
+  .section { padding: clamp(44px, 6vw, 72px) 0; }
+  .section-head { max-width: 680px; margin-bottom: 28px; }
+  .section-head h2 {
+    margin: 0 0 10px;
+    font-size: clamp(28px, 3.4vw, 36px);
+    letter-spacing: -0.025em;
+    line-height: 1.15;
+  }
+  .section-head p { margin: 0; color: var(--muted); font-size: 15.5px; }
+  .panel {
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.02));
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+  .playground {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    gap: clamp(24px, 3vw, 40px);
+    padding: clamp(22px, 3vw, 32px);
+  }
+  .readout-row { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+  .readout {
+    display: flex;
+    align-items: baseline;
+    line-height: 1;
+    letter-spacing: -0.04em;
+    font-variant-numeric: tabular-nums;
+  }
+  .readout #percent {
+    font-size: clamp(58px, 7vw, 84px);
+    font-weight: 650;
+    background: linear-gradient(180deg, #ffffff 10%, #9ccbff 90%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .readout .pct { font-size: 22px; color: var(--faint); margin-left: 6px; font-weight: 500; }
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
+    border: 1px solid var(--border-strong);
+    background: rgba(255, 255, 255, 0.04);
+    color: var(--muted);
+    transition: color 200ms ease, border-color 200ms ease, background 200ms ease;
+  }
+  .status-pill i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .status-pill[data-state="active"] {
+    color: #9ccbff;
+    border-color: rgba(124, 196, 255, 0.4);
+    background: rgba(76, 155, 255, 0.12);
+  }
+  .status-pill[data-state="active"] i { animation: pulse 1.2s ease-out infinite; }
+  .status-pill[data-state="done"] {
+    color: #7ff0d4;
+    border-color: rgba(103, 232, 249, 0.35);
+    background: rgba(34, 211, 238, 0.1);
+  }
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(76, 155, 255, 0.5); }
+    50% { box-shadow: 0 0 0 5px rgba(76, 155, 255, 0); }
+  }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; margin: 24px 0 26px; }
+  .options-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 20px 22px;
+    padding-top: 22px;
+    border-top: 1px solid var(--border);
+  }
+  .field { display: grid; gap: 9px; font-size: 12.5px; color: var(--faint); }
+  .field > span { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .field em { font-style: normal; font-family: var(--mono); color: #bcd7ff; font-size: 11.5px; }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--accent);
+    height: 22px;
+    cursor: pointer;
+  }
+  .segmented {
+    display: inline-flex;
+    padding: 3px;
+    gap: 2px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border);
+    width: fit-content;
+  }
+  .seg {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font: inherit;
+    font-size: 12.5px;
+    padding: 5px 13px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: background 160ms ease, color 160ms ease;
+  }
+  .seg:hover { color: var(--text); }
+  .seg.active {
+    background: linear-gradient(180deg, rgba(90, 164, 255, 0.95), rgba(47, 107, 255, 0.95));
+    color: #fff;
+    box-shadow: 0 4px 14px rgba(47, 107, 255, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  }
+  .swatches { display: flex; gap: 10px; }
+  .swatch {
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    border: 0;
+    cursor: pointer;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+    transition: transform 160ms ease, box-shadow 160ms ease;
+  }
+  .swatch:hover { transform: scale(1.1); }
+  .swatch.active { box-shadow: 0 0 0 2px #070b14, 0 0 0 4px #7cc4ff; }
+  .hint { margin: 18px 0 0; font-size: 12.5px; color: var(--faint); }
+
+  .console-wrap {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: #070b14;
+    overflow: hidden;
+  }
+  .console-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 14px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--faint);
+  }
+  .console-clear {
+    border: 0;
+    background: transparent;
+    color: #7cc4ff;
+    font: inherit;
+    font-family: inherit;
+    font-size: 11.5px;
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: 6px;
+  }
+  .console-clear:hover { background: rgba(76, 155, 255, 0.12); }
+  .console {
+    list-style: none;
+    margin: 0;
+    padding: 10px 12px;
+    height: 100%;
+    max-height: 340px;
+    min-height: 260px;
+    overflow-y: auto;
+    font-family: var(--mono);
+    font-size: 12px;
+    line-height: 1.55;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(124, 196, 255, 0.25) transparent;
+  }
+  .console li { display: grid; grid-template-columns: 84px 58px 1fr; gap: 10px; align-items: baseline; }
+  .console time { color: #526078; font-size: 11px; }
+  .console .evt { font-size: 10.5px; letter-spacing: 0.04em; color: #7cc4ff; }
+  .console .msg { color: #b9c6d9; word-break: break-word; }
+  .console .is-error .evt { color: #ff9b9b; }
+  .console .is-error .msg { color: #ffc9c9; }
+
+  .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+  .card {
+    display: flex;
+    flex-direction: column;
+    padding: 22px;
+    border-radius: 18px;
+    border: 1px solid var(--border);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.02));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    transition: border-color 200ms ease, box-shadow 200ms ease, transform 200ms ease;
+  }
+  .card:hover {
+    border-color: rgba(124, 196, 255, 0.28);
+    box-shadow: 0 18px 46px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    transform: translateY(-2px);
+  }
+  .card-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .icon-well {
+    width: 40px; height: 40px;
+    display: grid;
+    place-items: center;
+    border-radius: 12px;
+    border: 1px solid rgba(124, 196, 255, 0.3);
+    background: var(--accent-soft);
+    color: #9ccbff;
+  }
+  .card[data-accent="violet"] .icon-well {
+    color: #d8b4fe;
+    border-color: rgba(168, 85, 247, 0.35);
+    background: rgba(168, 85, 247, 0.14);
+  }
+  .card[data-accent="cyan"] .icon-well {
+    color: #a5f3fc;
+    border-color: rgba(34, 211, 238, 0.35);
+    background: rgba(34, 211, 238, 0.12);
+  }
+  .tag {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    letter-spacing: 0.06em;
+    color: var(--faint);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 3px 9px;
+  }
+  .card h3 { margin: 0 0 8px; font-size: 17px; letter-spacing: -0.01em; }
+  .card p { margin: 0 0 18px; font-size: 13.5px; color: var(--muted); }
+  .rail {
+    position: relative;
+    height: 3px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, 0.16);
+    margin-bottom: 20px;
+  }
+  .rail[data-rail="upload"] { height: 4px; }
+  .card-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: auto; }
+  .mini-status { font-size: 12.5px; color: var(--faint); font-variant-numeric: tabular-nums; }
+  .mini-status[data-state="active"] { color: #9ccbff; }
+  .mini-status[data-state="done"] { color: #7ff0d4; }
+
+  .table-wrap {
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.05), rgba(255, 255, 255, 0.02));
+    overflow-x: auto;
+  }
+  table { width: 100%; border-collapse: collapse; min-width: 640px; }
+  th, td { padding: 15px 20px; text-align: left; vertical-align: top; font-size: 13.5px; }
+  thead th {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    color: var(--faint);
+    font-weight: 500;
+    border-bottom: 1px solid var(--border);
+  }
+  thead th:nth-child(2) { color: #9ccbff; }
+  tbody tr + tr td { border-top: 1px solid rgba(255, 255, 255, 0.055); }
+  tbody td:first-child { color: #dbe7f7; font-weight: 600; width: 150px; }
+  tbody td:nth-child(2) { color: #c9dbf3; }
+  tbody td:nth-child(3) { color: var(--muted); }
+  .table-note { margin: 14px 2px 0; font-size: 12.5px; color: var(--faint); }
+
+  .usage { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: 24px; align-items: start; }
+  .code-card { overflow: hidden; }
+  .code-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 16px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+    font-family: var(--mono); font-size: 11.5px; color: var(--faint);
+  }
+  .code-copy {
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.04);
+    color: #9ccbff;
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 4px 10px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .code-copy:hover { background: rgba(76, 155, 255, 0.14); border-color: rgba(124, 196, 255, 0.4); }
+  pre {
+    margin: 0;
+    padding: 20px;
+    overflow-x: auto;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.7;
+    color: #c9d6ea;
+    background: #070b14;
+  }
+  .tok-key { color: #7cc4ff; }
+  .tok-str { color: #a6e3b8; }
+  .tok-com { color: #5b6b84; }
+  .tok-num { color: #ffd08a; }
+  .usage-points { display: grid; gap: 14px; }
+  .point {
+    padding: 16px 18px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.03);
+  }
+  .point strong { display: block; font-size: 14px; margin-bottom: 4px; color: #e7f0fc; }
+  .point span { font-size: 13px; color: var(--muted); }
+
+  footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 34px 0 56px;
+    margin-top: 40px;
+    border-top: 1px solid var(--border);
+    color: var(--faint);
+    font-size: 12.5px;
+  }
+  footer .foot-brand { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+  footer .foot-brand .brand-mark { width: 18px; height: 18px; border-radius: 6px; }
+  footer .foot-brand .brand-mark::after { inset: 5px; border-radius: 3px; }
+
+  @media (max-width: 960px) {
+    .hero { grid-template-columns: 1fr; padding-top: 56px; }
+    .hero-side { max-width: 560px; }
+    .mock { transform: none; }
+    .playground, .usage { grid-template-columns: 1fr; }
+    .cards { grid-template-columns: 1fr; }
+    .console { min-height: 200px; max-height: 260px; }
+  }
+  @media (max-width: 620px) {
+    .nav { flex-wrap: wrap; gap: 10px; }
+    .nav nav { width: 100%; overflow-x: auto; padding-bottom: 2px; }
+    .stats { gap: 20px 28px; }
+    .controls .btn { flex: 1 1 auto; }
+    .readout #percent { font-size: 56px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+<a class="skip-link" href="#playground">跳到交互演示</a>
+
+<header class="nav">
+  <div class="brand">
+    <span class="brand-mark" aria-hidden="true"></span>
+    <span class="brand-name">Stride</span>
+    <span class="chip">v0.1.0</span>
+  </div>
+  <nav aria-label="页面导航">
+    <a href="#playground">演示</a>
+    <a href="#instances">多实例</a>
+    <a href="#compare">对比 NProgress</a>
+    <a href="#usage">用法</a>
+  </nav>
+</header>
+
+<main>
+  <section class="hero">
+    <div>
+      <p class="eyebrow">Zero dependency · Shadow DOM · Accessible</p>
+      <h1>顺滑、可控、<br><span class="grad">可隔离的顶部进度条</span>。</h1>
+      <p class="lede">Stride 是 NProgress 的现代替代：多实例、局部挂载、CSS 变量主题、完整 ARIA 与基于时间的缓动 trickle。无依赖，ESM 优先。</p>
+      <div class="hero-actions">
+        <button class="btn primary" id="hero-start" type="button">开始加载</button>
+        <a class="btn ghost" href="#compare">对比 NProgress</a>
+      </div>
+      <ul class="stats">
+        <li><strong>0</strong><span>运行时依赖</span></li>
+        <li><strong>4.7 KB</strong><span>gzip（JS，未压缩产物）</span></li>
+        <li><strong>20</strong><span>单元测试</span></li>
+        <li><strong>∞</strong><span>可并行的实例</span></li>
+      </ul>
+    </div>
+
+    <div class="hero-side" aria-hidden="true">
+      <div class="halo"></div>
+      <div class="mock">
+        <div class="mock-top">
+          <i></i><i></i><i></i>
+          <span class="mock-url">app.local/dashboard</span>
+        </div>
+        <div class="mock-body">
+          <div class="mock-bar"><span></span></div>
+          <div class="mock-lines"><i></i><i></i><i></i></div>
+          <div class="mock-cards"><b></b><b></b><b></b></div>
+          <p class="mock-caption">Stride · 62% · mounted</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="playground">
+    <div class="section-head">
+      <p class="eyebrow">Playground</p>
+      <h2>交互演示</h2>
+      <p>进度条显示在窗口顶部（或底部）。百分比、状态与事件流都来自真实实例，而不是录屏。</p>
+    </div>
+    <div class="panel playground">
+      <div class="pg-main">
+        <div class="readout-row">
+          <div class="readout" aria-hidden="true"><span id="percent">0</span><span class="pct">%</span></div>
+          <span class="status-pill" id="status-pill" data-state="idle" aria-live="polite"><i></i><span id="status-text">空闲</span></span>
+        </div>
+        <div class="controls">
+          <button class="btn primary" id="btn-start" type="button">开始加载</button>
+          <button class="btn ghost" id="btn-inc" type="button">+10%</button>
+          <button class="btn ghost" id="btn-done" type="button">完成</button>
+          <button class="btn ghost" id="btn-sim" type="button">模拟请求 1.4s</button>
+          <button class="btn ghost danger" id="btn-fail" type="button">模拟失败</button>
+        </div>
+        <div class="options-grid">
+          <label class="field">
+            <span>高度 <em id="height-value">3px</em></span>
+            <input id="height-input" type="range" min="1" max="8" step="1" value="3">
+          </label>
+          <div class="field">
+            <span>位置</span>
+            <div class="segmented" role="group" aria-label="进度条位置">
+              <button class="seg active" type="button" data-position="top" aria-pressed="true">顶部</button>
+              <button class="seg" type="button" data-position="bottom" aria-pressed="false">底部</button>
+            </div>
+          </div>
+          <div class="field">
+            <span>主题</span>
+            <div class="swatches" role="group" aria-label="主题颜色">
+              <button class="swatch active" type="button" data-theme="blue" aria-label="极光蓝" aria-pressed="true"></button>
+              <button class="swatch" type="button" data-theme="cyan" aria-label="深海青" aria-pressed="false"></button>
+              <button class="swatch" type="button" data-theme="violet" aria-label="星云紫" aria-pressed="false"></button>
+              <button class="swatch" type="button" data-theme="amber" aria-label="熔金" aria-pressed="false"></button>
+            </div>
+          </div>
+        </div>
+        <p class="hint">提示：切到底部后进度条会出现在窗口底边；高度与主题实时生效，无需重新挂载。</p>
+      </div>
+      <div class="console-wrap">
+        <div class="console-head"><span>事件流</span><button class="console-clear" id="console-clear" type="button">清空</button></div>
+        <ol class="console" id="console" aria-label="事件日志"></ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="instances">
+    <div class="section-head">
+      <p class="eyebrow">Instances</p>
+      <h2>同一页面，多个独立进度条</h2>
+      <p>每张卡片挂载自己的实例，互不干扰。这正是 NProgress 单例结构做不到的。</p>
+    </div>
+    <div class="cards">
+      <article class="card" data-accent="blue">
+        <div class="card-top">
+          <span class="icon-well" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="m3 13 9 5 9-5"/></svg>
+          </span>
+          <span class="tag">资源面板</span>
+        </div>
+        <h3>卡片内的局部进度</h3>
+        <p>挂载到任意容器，进度条只出现在卡片内部，不占用整页顶部。</p>
+        <div class="rail" data-rail="assets"></div>
+        <div class="card-footer">
+          <span class="mini-status" data-status="assets">空闲</span>
+          <button class="btn ghost small" type="button" data-run="assets">加载资源</button>
+        </div>
+      </article>
+
+      <article class="card" data-accent="violet">
+        <div class="card-top">
+          <span class="icon-well" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
+          </span>
+          <span class="tag">微前端</span>
+        </div>
+        <h3>子应用互不打扰</h3>
+        <p>Shadow DOM 隔离样式，各子应用可以带自己的主题色，不会互相覆盖。</p>
+        <div class="rail" data-rail="app"></div>
+        <div class="card-footer">
+          <span class="mini-status" data-status="app">空闲</span>
+          <button class="btn ghost small" type="button" data-run="app">启动子应用</button>
+        </div>
+      </article>
+
+      <article class="card" data-accent="cyan">
+        <div class="card-top">
+          <span class="icon-well" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+          </span>
+          <span class="tag">上传队列</span>
+        </div>
+        <h3>更厚的自定义高度</h3>
+        <p>高度、位置、颜色全部由实例配置，甚至可以在同一页混用不同规格。</p>
+        <div class="rail" data-rail="upload"></div>
+        <div class="card-footer">
+          <span class="mini-status" data-status="upload">空闲</span>
+          <button class="btn ghost small" type="button" data-run="upload">开始上传</button>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section class="section" id="compare">
+    <div class="section-head">
+      <p class="eyebrow">Stride vs NProgress</p>
+      <h2>诚实的能力对比</h2>
+      <p>NProgress 是经过十年检验的经典；Stride 用现代浏览器能力换取了隔离性、可访问性与更平滑的动画模型。</p>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <caption class="sr-only">Stride 与 NProgress 的能力对比</caption>
+        <thead>
+          <tr><th scope="col">能力</th><th scope="col">Stride</th><th scope="col">NProgress</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>运行模型</td>
+            <td>多实例 + 单例门面，可挂载到任意容器</td>
+            <td>全局单例，固定在窗口顶部</td>
+          </tr>
+          <tr>
+            <td>样式隔离</td>
+            <td>默认 Shadow DOM 隔离；CSS 变量主题；自动注入</td>
+            <td>需手动引入 CSS，通过 <code>#nprogress</code> 选择器覆写</td>
+          </tr>
+          <tr>
+            <td>可访问性</td>
+            <td><code>role="progressbar"</code> + 实时 <code>aria-valuenow</code>，可选 <code>aria-busy</code>，支持 reduced motion</td>
+            <td>无内建 ARIA 支持</td>
+          </tr>
+          <tr>
+            <td>Trickle 模型</td>
+            <td>基于真实耗时的渐近缓动曲线，后台标签页节流后会自动补偿</td>
+            <td>按固定阶梯增量推进（&lt;20% 每步 +10%，之后逐步减小）</td>
+          </tr>
+          <tr>
+            <td>Promise 集成</td>
+            <td><code>bar.promise(p)</code> 自动收尾，失败时也收尾并透传异常</td>
+            <td>无内建 Promise 辅助</td>
+          </tr>
+          <tr>
+            <td>体积（gzip）</td>
+            <td>4.72 KB JS + 0.71 KB CSS（当前为未压缩产物）</td>
+            <td>1.67 KB JS + 0.54 KB CSS（官方 min 版）</td>
+          </tr>
+          <tr>
+            <td>浏览器支持</td>
+            <td>现代浏览器（ES2020、Shadow DOM）</td>
+            <td>很老的项目也能跑，含 jQuery 集成</td>
+          </tr>
+          <tr>
+            <td>生态成熟度</td>
+            <td>新库，API 现代但缺少多年实战打磨</td>
+            <td>十年以上、海量项目验证，主题资源丰富</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="table-note">体积为本地实测：NProgress 0.2.0（cdnjs min 版）与 Stride 0.1.0 的当前构建。</p>
+  </section>
+
+  <section class="section" id="usage">
+    <div class="section-head">
+      <p class="eyebrow">Usage</p>
+      <h2>两行接入，按需深入</h2>
+      <p>单例 API 与 NProgress 类似；需要隔离时再使用实例 API。</p>
+    </div>
+    <div class="usage">
+      <div class="panel code-card">
+        <div class="code-head"><span>example.js</span><button class="code-copy" id="code-copy" type="button">复制</button></div>
+        <pre><code id="code-sample"><span class="tok-key">import</span> Stride, { createBar } <span class="tok-key">from</span> <span class="tok-str">'stride-bar'</span>;
+
+<span class="tok-com">// 1. 单例：与 NProgress 一样顺手</span>
+Stride.start();
+Stride.inc();
+Stride.done();
+
+<span class="tok-com">// 2. 实例：挂到任意容器，互不影响</span>
+<span class="tok-key">const</span> bar = createBar({
+  container: <span class="tok-str">'#card-rail'</span>,
+  height: <span class="tok-num">3</span>,
+  theme: {
+    <span class="tok-str">'--stride-gradient'</span>: <span class="tok-str">'linear-gradient(90deg, #22d3ee, #a5f3fc)'</span>,
+  },
+  ariaBusy: <span class="tok-key">true</span>,
+});
+
+<span class="tok-key">await</span> bar.promise(fetch(<span class="tok-str">'/api/data'</span>));</code></pre>
+      </div>
+      <div class="usage-points">
+        <div class="point">
+          <strong>默认就是好样式</strong>
+          <span>零配置获得渐变、发光头部与缓动过渡，主题通过 <code>--stride-*</code> 变量覆盖。</span>
+        </div>
+        <div class="point">
+          <strong>失败也会收尾</strong>
+          <span><code>promise()</code> 在 reject 时同样结束进度条，同时把异常继续抛给调用方。</span>
+        </div>
+        <div class="point">
+          <strong>SSR 安全</strong>
+          <span>没有 DOM 时调用 <code>start()</code> 不会抛错，实例会静默退化为逻辑状态机。</span>
+        </div>
+        <div class="point">
+          <strong>可访问性内置</strong>
+          <span>进度值实时同步到 <code>aria-valuenow</code>，开启 <code>ariaBusy</code> 后容器会获得 <code>aria-busy</code>。</span>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="foot-brand">
+    <span class="brand-mark" aria-hidden="true"></span>
+    <span>Stride · MIT · 为现代浏览器构建</span>
+  </div>
+  <span>0 运行时依赖 · 纯 ESM 源码 · 20 项单元测试</span>
+</footer>
+
+<script type="module">
+  import { createBar } from '../src/stride.js';
+
+  const THEMES = {
+    blue: {
+      gradient: 'linear-gradient(90deg, #2f6bff 0%, #4c9bff 46%, #7cc4ff 76%, #b7e3ff 100%)',
+      glow: 'rgba(124, 196, 255, 0.5)',
+      head: '#f2f9ff',
+    },
+    cyan: {
+      gradient: 'linear-gradient(90deg, #0891b2 0%, #22d3ee 55%, #a5f3fc 100%)',
+      glow: 'rgba(103, 232, 249, 0.5)',
+      head: '#ecfeff',
+    },
+    violet: {
+      gradient: 'linear-gradient(90deg, #6d28d9 0%, #a855f7 55%, #e879f9 100%)',
+      glow: 'rgba(192, 132, 252, 0.5)',
+      head: '#faf5ff',
+    },
+    amber: {
+      gradient: 'linear-gradient(90deg, #d97706 0%, #f59e0b 55%, #fde68a 100%)',
+      glow: 'rgba(251, 191, 36, 0.48)',
+      head: '#fffbeb',
+    },
+  };
+
+  const themeVars = (key) => ({
+    '--stride-gradient': THEMES[key].gradient,
+    '--stride-glow-color': THEMES[key].glow,
+    '--stride-head-color': THEMES[key].head,
+  });
+
+  const $ = (selector) => document.querySelector(selector);
+  const $$ = (selector) => [...document.querySelectorAll(selector)];
+  const percentText = $('#percent');
+  const statusPill = $('#status-pill');
+  const statusText = $('#status-text');
+  const consoleList = $('#console');
+  const heightInput = $('#height-input');
+  const heightValue = $('#height-value');
+
+  const demo = createBar({ ariaLabel: 'Stride 演示进度' });
+
+  const STATUS_LABEL = { idle: '空闲', active: '加载中', done: '已完成' };
+  function setStatus(state) {
+    statusPill.dataset.state = state;
+    statusText.textContent = STATUS_LABEL[state];
+  }
+
+  function stamp() {
+    const now = new Date();
+    const time = now.toLocaleTimeString('zh-CN', { hour12: false });
+    return `${time}.${String(now.getMilliseconds()).padStart(3, '0')}`;
+  }
+
+  function log(message, type = 'info', tone = '') {
+    const item = document.createElement('li');
+    if (tone === 'error') item.className = 'is-error';
+    const time = document.createElement('time');
+    time.textContent = stamp();
+    const kind = document.createElement('span');
+    kind.className = 'evt';
+    kind.textContent = type;
+    const text = document.createElement('span');
+    text.className = 'msg';
+    text.textContent = message;
+    item.append(time, kind, text);
+    consoleList.append(item);
+    while (consoleList.children.length > 60) consoleList.firstElementChild.remove();
+    consoleList.scrollTop = consoleList.scrollHeight;
+  }
+
+  function setPercent(value) {
+    percentText.textContent = String(Math.round(value * 100));
+  }
+
+  demo.on('start', () => {
+    setStatus('active');
+    setPercent(demo.progress);
+    log('start() · 实例已挂载', 'start');
+  });
+  demo.on('progress', (detail) => {
+    setPercent(detail.progress);
+    log(`${(detail.progress * 100).toFixed(1)}%`, 'progress');
+  });
+  demo.on('done', () => {
+    setStatus('done');
+    log('done() · 收尾并淡出', 'done');
+  });
+  demo.on('remove', () => {
+    setStatus('idle');
+    setPercent(0);
+    log('remove() · 已从 DOM 卸载', 'remove');
+  });
+
+  function startDemo() {
+    if (demo.active) {
+      log('已在加载中，start() 被忽略', 'info');
+      return;
+    }
+    demo.start();
+  }
+
+  $('#hero-start').addEventListener('click', startDemo);
+  $('#btn-start').addEventListener('click', startDemo);
+  $('#btn-inc').addEventListener('click', () => {
+    demo.inc(0.1);
+    if (demo.status === 'active') log('inc(0.1) · 手动推进', 'inc');
+  });
+  $('#btn-done').addEventListener('click', () => {
+    demo.done(true);
+    log('done(true) · 强制完成', 'done');
+  });
+
+  function delay(ms, shouldFail = false) {
+    return new Promise((resolve, reject) => {
+      setTimeout(() => {
+        if (shouldFail) reject(new Error('network error'));
+        else resolve('ok');
+      }, ms);
+    });
+  }
+
+  async function simulate(shouldFail) {
+    if (demo.active) {
+      log('当前已有加载任务，稍候再试', 'info');
+      return;
+    }
+    const duration = 900 + Math.round(Math.random() * 800);
+    log(shouldFail
+      ? `模拟请求 ${duration}ms · 预期失败`
+      : `模拟请求 ${duration}ms · 使用 promise()`, 'fetch');
+    try {
+      await demo.promise(delay(duration, shouldFail));
+      log('Promise 兑现 · 进度条自动完成', 'ok');
+    } catch (error) {
+      log(`请求失败：${error.message} · 进度条仍已收尾`, 'error', 'error');
+    }
+  }
+
+  $('#btn-sim').addEventListener('click', () => simulate(false));
+  $('#btn-fail').addEventListener('click', () => simulate(true));
+  $('#console-clear').addEventListener('click', () => { consoleList.textContent = ''; });
+
+  heightInput.addEventListener('input', () => {
+    const height = Number(heightInput.value);
+    heightValue.textContent = `${height}px`;
+    demo.configure({ height });
+  });
+
+  $$('.seg').forEach((button) => {
+    button.addEventListener('click', () => {
+      $$('.seg').forEach((item) => {
+        const selected = item === button;
+        item.classList.toggle('active', selected);
+        item.setAttribute('aria-pressed', String(selected));
+      });
+      const position = button.dataset.position;
+      demo.configure({ position });
+      log(`configure({ position: '${position}' })`, 'config');
+    });
+  });
+
+  $$('.swatch').forEach((button) => {
+    button.style.background = THEMES[button.dataset.theme].gradient;
+    button.addEventListener('click', () => {
+      $$('.swatch').forEach((item) => {
+        const selected = item === button;
+        item.classList.toggle('active', selected);
+        item.setAttribute('aria-pressed', String(selected));
+      });
+      const key = button.dataset.theme;
+      demo.configure({ theme: themeVars(key) });
+      log(`configure({ theme: '${key}' })`, 'config');
+    });
+  });
+
+  const LOCAL = {
+    assets: { theme: 'blue', duration: 1200, height: 3, label: '资源加载进度' },
+    app: { theme: 'violet', duration: 2000, height: 3, label: '子应用启动进度' },
+    upload: { theme: 'cyan', duration: 2800, height: 4, label: '上传进度' },
+  };
+  const localBars = new Map();
+
+  $$('[data-rail]').forEach((rail) => {
+    const key = rail.dataset.rail;
+    const meta = LOCAL[key];
+    const status = $(`[data-status="${key}"]`);
+    const button = $(`[data-run="${key}"]`);
+    const bar = createBar({
+      container: rail,
+      height: meta.height,
+      theme: themeVars(meta.theme),
+      ariaLabel: meta.label,
+    });
+    localBars.set(key, bar);
+    bar.on('start', () => {
+      status.dataset.state = 'active';
+      status.textContent = '加载中';
+      button.disabled = true;
+    });
+    bar.on('progress', (detail) => {
+      status.textContent = `${Math.round(detail.progress * 100)}%`;
+    });
+    bar.on('done', () => {
+      status.dataset.state = 'done';
+      status.textContent = '已完成';
+      button.disabled = false;
+    });
+    bar.on('remove', () => {
+      status.dataset.state = 'done';
+      status.textContent = '已完成';
+      button.disabled = false;
+    });
+    button.addEventListener('click', async () => {
+      try {
+        await bar.promise(delay(meta.duration));
+      } catch {
+        status.dataset.state = 'idle';
+        status.textContent = '失败';
+      }
+    });
+  });
+
+  const copyButton = $('#code-copy');
+  copyButton.addEventListener('click', async () => {
+    const code = $('#code-sample').innerText;
+    try {
+      await navigator.clipboard.writeText(code);
+      copyButton.textContent = '已复制';
+    } catch {
+      copyButton.textContent = '复制失败';
+    }
+    setTimeout(() => { copyButton.textContent = '复制'; }, 1600);
+  });
+
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  log('Stride v0.1.0 · 演示实例已创建', 'ready');
+  if (reduceMotion) log('检测到 prefers-reduced-motion：过渡已禁用', 'a11y');
+  log('单例与实例 API 均已可用，试试顶部按钮', 'hint');
+</script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+{
+  "name": "stride-bar",
+  "version": "0.1.0",
+  "description": "A zero-dependency, accessible, instance-based progress bar for the modern web.",
+  "type": "module",
+  "license": "MIT",
+  "author": "王月 (https://github.com/wangyue-China-github)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wangyue-China-github/stride-bar.git"
+  },
+  "homepage": "https://github.com/wangyue-China-github/stride-bar#readme",
+  "bugs": {
+    "url": "https://github.com/wangyue-China-github/stride-bar/issues"
+  },
+  "main": "./dist/stride.umd.cjs",
+  "module": "./src/stride.js",
+  "types": "./src/stride.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/stride.d.ts",
+      "import": "./src/stride.js",
+      "require": "./dist/stride.umd.cjs"
+    },
+    "./stride.css": "./dist/stride.css",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "sideEffects": [
+    "*.css"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node scripts/build.mjs && node --test test/",
+    "demo": "node scripts/serve.mjs",
+    "prepublishOnly": "npm test"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "progress",
+    "progress-bar",
+    "loading",
+    "nprogress",
+    "shadow-dom"
+  ]
+}
