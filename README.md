@@ -72,7 +72,11 @@ Stride 借鉴了 [NProgress](https://github.com/rstacruz/nprogress) 的核心体
 import Stride, { createBar } from './src/stride.js';
 ```
 
-### 作为包使用（发布到 npm 后 / 本地安装）
+### 作为包使用
+
+```bash
+npm install stride-bar
+```
 
 ```js
 import Stride, { createBar } from 'stride-bar';
@@ -234,7 +238,6 @@ npm run demo    # http://localhost:4317/
 - 暂无 spinner 选项
 - 容器模式会在必要时把容器改成 `position: relative`
 - 同一个实例不适合同时跟踪多个并发 Promise（最后一个 `done()` 会先收尾）
-- 尚未发布 npm 包，仓库内通过相对路径或本地安装使用
 
 ## 目录结构
 
