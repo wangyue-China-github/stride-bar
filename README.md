@@ -6,7 +6,7 @@
 
 Stride 借鉴了 [NProgress](https://github.com/rstacruz/nprogress) 的核心体验（顶部细进度条 + 缓慢自动推进），但把结构从「全局单例」改成「可创建的实例」，并用 Shadow DOM、CSS 变量和 ARIA 补齐了现代 Web 应用需要的能力。
 
-![Stride 预览](docs/preview.png)
+![Stride 预览](https://raw.githubusercontent.com/wangyue-China-github/stride-bar/main/docs/preview.png)
 
 ## 特性
 
@@ -19,7 +19,7 @@ Stride 借鉴了 [NProgress](https://github.com/rstacruz/nprogress) 的核心体
 - **SSR 安全**：没有 DOM 时调用不会抛错，实例退化为逻辑状态机
 - **零运行时依赖**，自带 `.d.ts`
 
-![多实例与局部挂载](docs/preview-instances.png)
+![多实例与局部挂载](https://raw.githubusercontent.com/wangyue-China-github/stride-bar/main/docs/preview-instances.png)
 
 ## 实测数据
 

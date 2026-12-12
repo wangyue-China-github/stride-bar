@@ -32,11 +32,11 @@
     "LICENSE"
   ],
   "sideEffects": [
-    "*.css"
+    "**/*.css"
   ],
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "node scripts/build.mjs && node --test test/",
+    "test": "node scripts/build.mjs && node --test",
     "demo": "node scripts/serve.mjs",
     "prepublishOnly": "npm test"
   },

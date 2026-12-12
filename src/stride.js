@@ -450,5 +450,10 @@ const Stride = {
   },
 };
 
+// The UMD build returns this object from `require()`, so mirror the ESM named
+// exports on it to keep both entry points consistent with the .d.ts.
+Stride.createBar = createBar;
+Stride.default = Stride;
+
 export const version = VERSION;
 export default Stride;
