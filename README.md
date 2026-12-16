@@ -4,6 +4,9 @@
 
 仓库：<https://github.com/wangyue-China-github/stride-bar>
 
+[![npm downloads/month](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fwangyue-China-github%2Fstride-bar%2Fmain%2Fmetrics%2Fdownloads.json&query=%24.npm.lastMonth&label=npm&suffix=%2Fmonth&color=2563eb)](https://www.npmjs.com/package/stride-bar)
+[![npmmirror downloads/month](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fwangyue-China-github%2Fstride-bar%2Fmain%2Fmetrics%2Fdownloads.json&query=%24.npmmirror.lastMonth&label=npmmirror&suffix=%2Fmonth&color=06b6d4)](https://npmmirror.com/package/stride-bar)
+
 Stride 借鉴了 [NProgress](https://github.com/rstacruz/nprogress) 的核心体验（顶部细进度条 + 缓慢自动推进），但把结构从「全局单例」改成「可创建的实例」，并用 Shadow DOM、CSS 变量和 ARIA 补齐了现代 Web 应用需要的能力。
 
 ![Stride 预览](https://raw.githubusercontent.com/wangyue-China-github/stride-bar/main/docs/preview.png)
@@ -228,9 +231,14 @@ bar.configure({
 npm run build   # 生成 dist/stride.umd.js、dist/stride.umd.cjs、dist/stride.css
 npm test        # 构建 + 20 项单元测试
 npm run demo    # http://localhost:4317/
+npm run downloads  # 抓取下载量并写入 metrics/downloads.json
 ```
 
 构建脚本本身也零依赖：把 `src/` 下的模块拼成 UMD，并用 Node 内置 `zlib` 输出 gzip 体积。当前 dist 为未压缩产物；生产环境通过打包器引用 ESM 源码时会正常压缩与 tree-shake。
+
+## 下载量统计
+
+npm 官方与 npmmirror 的下载数据由 GitHub Actions 每天自动抓取（[`downloads.yml`](.github/workflows/downloads.yml)），合并保存到 [`metrics/downloads.json`](metrics/downloads.json)，包含两个源的最近一日 / 一周 / 一月、累计下载量与每日明细。工作流每天 UTC 03:17 运行一次，也可以在 Actions 页面手动触发；本地刷新用 `npm run downloads`。
 
 ## 已知限制
 
@@ -249,9 +257,10 @@ src/
   styles.js      # 由同一模板生成 Shadow / light 两套 CSS
   stride.d.ts    # 类型声明
 demo/index.html  # 演示页
-scripts/         # 零依赖构建与静态服务
+scripts/         # 零依赖构建、静态服务与下载统计
 test/            # node:test 单元测试
 dist/            # 构建产物
+metrics/         # GitHub Actions 自动更新的下载量数据
 ```
 
 ## License

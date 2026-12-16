@@ -1,0 +1,56 @@
+{
+  "package": "stride-bar",
+  "updatedAt": "2026-12-16T03:15:36.333Z",
+  "npm": {
+    "lastDay": 21,
+    "lastWeek": 367,
+    "lastMonth": 367,
+    "total": 367,
+    "daily": [
+      {
+        "day": "2026-12-12",
+        "downloads": 325
+      },
+      {
+        "day": "2026-12-13",
+        "downloads": 21
+      },
+      {
+        "day": "2026-12-14",
+        "downloads": 21
+      },
+      {
+        "day": "2026-12-15",
+        "downloads": 0
+      },
+      {
+        "day": "2026-12-16",
+        "downloads": 0
+      }
+    ]
+  },
+  "npmmirror": {
+    "lastDay": 1,
+    "lastWeek": 19,
+    "lastMonth": 19,
+    "total": 19,
+    "daily": [
+      {
+        "day": "2026-12-12",
+        "downloads": 15
+      },
+      {
+        "day": "2026-12-13",
+        "downloads": 2
+      },
+      {
+        "day": "2026-12-14",
+        "downloads": 1
+      },
+      {
+        "day": "2026-12-15",
+        "downloads": 1
+      }
+    ]
+  }
+}
