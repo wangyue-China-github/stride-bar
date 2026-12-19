@@ -2,7 +2,7 @@
 
 零依赖、可隔离、可访问的进度条。ESM 优先，同时提供 UMD 构建与 TypeScript 类型。
 
-仓库：<https://github.com/wangyue-China-github/stride-bar>
+仓库：<https://github.com/wangyue-China-github/stride-bar> · 在线演示：<https://wangyue-China-github.github.io/stride-bar/demo/>
 
 [![npm downloads/month](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fwangyue-China-github%2Fstride-bar%2Fmain%2Fmetrics%2Fdownloads.json&query=%24.npm.lastMonth&label=npm&suffix=%2Fmonth&color=2563eb)](https://www.npmjs.com/package/stride-bar)
 [![npmmirror downloads/month](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Fwangyue-China-github%2Fstride-bar%2Fmain%2Fmetrics%2Fdownloads.json&query=%24.npmmirror.lastMonth&label=npmmirror&suffix=%2Fmonth&color=06b6d4)](https://npmmirror.com/package/stride-bar)
