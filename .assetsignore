@@ -1,0 +1,16 @@
+.git
+.github
+.gitignore
+.gitattributes
+.assetsignore
+.DS_Store
+docs
+metrics
+node_modules
+scripts
+test
+wrangler.jsonc
+README.md
+LICENSE
+package.json
+package-lock.json
