@@ -1,11 +1,11 @@
 {
   "package": "stride-bar",
-  "updatedAt": "2026-12-27T10:29:35.976Z",
+  "updatedAt": "2026-12-28T11:50:10.987Z",
   "npm": {
-    "lastDay": 5,
-    "lastWeek": 11,
-    "lastMonth": 414,
-    "total": 414,
+    "lastDay": 6,
+    "lastWeek": 17,
+    "lastMonth": 420,
+    "total": 420,
     "daily": [
       {
         "day": "2026-12-12",
@@ -69,6 +69,10 @@
       },
       {
         "day": "2026-12-27",
+        "downloads": 6
+      },
+      {
+        "day": "2026-12-28",
         "downloads": 0
       }
     ]
